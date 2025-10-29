@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Agent Notebook Interface</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      --bg: #f7f7f9;
+      --fg: #1a1a1a;
+      --panel: #ffffff;
+      --accent: #0055ff;
+      --muted: #6c6c6c;
+      --border: #d0d0d0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #13171f;
+        --fg: #f1f5ff;
+        --panel: #1f2230;
+        --accent: #4a8dff;
+        --muted: #a9afc5;
+        --border: #2c3347;
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 1rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05);
+    }
+
+    header h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+
+    main {
+      padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem;
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      flex: 1;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      letter-spacing: 0.01em;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(0, 85, 255, 0.08);
+      color: var(--accent);
+    }
+
+    #cells {
+      display: grid;
+      gap: 0.85rem;
+      max-height: 420px;
+      overflow: auto;
+      padding-right: 0.5rem;
+    }
+
+    .cell-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 0.9rem 0.9rem;
+      background: rgba(15, 23, 42, 0.02);
+    }
+
+    .cell-card header {
+      background: none;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.35rem;
+    }
+
+    .cell-card header h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .cell-card pre {
+      margin: 0;
+      background: rgba(15, 23, 42, 0.05);
+      border-radius: 10px;
+      padding: 0.75rem;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"],
+    textarea {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.9);
+      color: inherit;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    button {
+      align-self: flex-start;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 0.55rem 1.3rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0, 85, 255, 0.25);
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      margin-left: 0.6rem;
+    }
+
+    #input-list {
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 0.25rem;
+    }
+
+    .input-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem;
+      background: rgba(15, 23, 42, 0.04);
+    }
+
+    .input-item h4 {
+      margin: 0 0 0.4rem;
+      font-size: 0.92rem;
+    }
+
+    #chat-log {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      background: rgba(15, 23, 42, 0.04);
+      min-height: 240px;
+      max-height: 420px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .message span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .message p {
+      margin: 0;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.85);
+      color: inherit;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message.user p {
+      border-color: rgba(0, 85, 255, 0.35);
+      background: rgba(0, 85, 255, 0.1);
+    }
+
+    .message.agent p {
+      border-color: rgba(79, 70, 229, 0.3);
+      background: rgba(79, 70, 229, 0.12);
+    }
+
+    .chat-hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    #status {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .error {
+      color: #d84646;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Agent Notebook Interface</h1>
+    <p>This interface is served by the Flask backend and lets you monitor status and chat directly with the agent.</p>
+    <!-- API key input: the value is used by the backend to authenticate with OpenAI.
+         It is stored locally in your browser (localStorage) for convenience. -->
+    <div class="actions" style="margin-top:0.75rem;align-items:center;">
+      <label style="flex:1;min-width:280px;" for="openai-key">OpenAI API Key
+        <input id="openai-key" type="text" placeholder="sk-..." autocomplete="off" />
+      </label>
+      <button type="button" id="save-openai-key" class="secondary">Save Key</button>
+      <span id="openai-key-status" style="font-size:0.85rem;color:var(--muted);"></span>
+    </div>
+  </header>
+  <main>
+    <section aria-labelledby="notebook-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+        <h2 id="notebook-title">Agent API Status</h2>
+        <span class="pill" id="cell-count">Loading�</span>
+      </div>
+      <div id="status">Reading notebook�</div>
+      
+      <div id="cells" aria-live="polite"></div>
+    </section>
+
+    
+
+    <section aria-labelledby="chat-title">
+      <h2 id="chat-title">Chat Playground</h2>
+      <p class="chat-hint">Send quick prompts to your agent and review the running conversation transcript.</p>
+      <div id="chat-log" role="log" aria-live="polite"></div>
+      <form id="chat-form">
+        <label for="chat-message">Your message
+          <textarea id="chat-message" name="message" placeholder="Ask the agent for help..." required></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit">Send</button>
+          <button type="button" class="secondary" id="chat-clear">Clear Chat</button>
+        </div>
+      </form>
+      <p class="chat-hint" id="chat-status">Responses default to a local echo fallback. Start the Flask server to power this panel at <code>http://127.0.0.1:5000</code>.</p>
+    </section>
+  </main>
+
+
+<script>
+  const statusEl = document.getElementById('status');
+  const cellListEl = document.getElementById('cells');
+  const cellCountEl = document.getElementById('cell-count');
+  const chatLogEl = document.getElementById('chat-log');
+  const chatFormEl = document.getElementById('chat-form');
+  const chatTextareaEl = document.getElementById('chat-message');
+  const chatClearBtn = document.getElementById('chat-clear');
+  const chatStatusEl = document.getElementById('chat-status');
+  // OpenAI API key controls
+  const openaiKeyInput = document.getElementById('openai-key');
+  const openaiKeyStatus = document.getElementById('openai-key-status');
+  const saveOpenaiKeyBtn = document.getElementById('save-openai-key');
+
+  const DEFAULT_PORTS = [5000, 8000, 9000, 7860];
+  const DEFAULT_HOSTS = ['127.0.0.1', window.location.hostname, 'localhost'];
+
+  const tidyUrl = (value) => value.replace(/\/$/, '');
+
+  const fetchWithTimeout = async (url, options = {}, timeoutMs = 4000) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const storedBase = (() => {
+    try {
+      return window.localStorage?.getItem('agent-api-base') || null;
+    } catch (error) {
+      console.warn('Unable to read stored API base.', error);
+      return null;
+    }
+  })();
+
+  // Load any previously-saved OpenAI key and keep a small status note.
+  try {
+    const savedKey = window.localStorage?.getItem('openai-key') || '';
+    if (openaiKeyInput && savedKey) {
+      openaiKeyInput.value = savedKey;
+      openaiKeyStatus.textContent = 'Key loaded from local storage.';
+    }
+  } catch (e) {
+    console.warn('Unable to read stored OpenAI key.', e);
+  }
+
+  if (saveOpenaiKeyBtn) {
+    saveOpenaiKeyBtn.addEventListener('click', () => {
+      try {
+        const val = (openaiKeyInput?.value || '').trim();
+        if (val) {
+          window.localStorage?.setItem('openai-key', val);
+          openaiKeyStatus.textContent = 'Key saved locally.';
+        } else {
+          window.localStorage?.removeItem('openai-key');
+          openaiKeyStatus.textContent = 'Key cleared.';
+        }
+      } catch (e) {
+        console.warn('Unable to persist OpenAI key.', e);
+        openaiKeyStatus.textContent = 'Unable to save key.';
+      }
+    });
+  }
+
+  const buildCandidates = () => {
+    const items = [];
+    const push = (value) => {
+      if (!value || typeof value !== 'string') {
+        return;
+      }
+      const trimmed = value.trim();
+      if (!trimmed) {
+        return;
+      }
+      items.push(tidyUrl(trimmed));
+    };
+
+    push(window.AGENT_API_BASE_URL);
+
+    const params = new URLSearchParams(window.location.search);
+    push(params.get('api'));
+
+    push(storedBase);
+
+    const { protocol, hostname } = window.location;
+    DEFAULT_HOSTS.forEach((host) => {
+      DEFAULT_PORTS.forEach((port) => {
+        push(`${protocol}//${host}:${port}`);
+      });
+    });
+
+    push(`${protocol}//${hostname}`);
+    push(`${protocol}//${hostname}:${window.location.port || 8000}`);
+
+    return [...new Set(items)];
+  };
+
+  let apiBaseUrl = null;
+
+  window.setAgentApiBase = (next) => {
+    if (!next || typeof next !== 'string') {
+      console.warn('setAgentApiBase expects a non-empty string.');
+      return;
+    }
+    const cleaned = tidyUrl(next.trim());
+    try {
+      window.localStorage?.setItem('agent-api-base', cleaned);
+    } catch (error) {
+      console.error('Unable to persist API base override.', error);
+    }
+    window.location.reload();
+  };
+
+  const resolveApiBase = async () => {
+    const candidates = buildCandidates();
+    statusEl.textContent = 'Searching for backend API...';
+    for (const base of candidates) {
+      statusEl.textContent = `Probing ${base}/api/health...`;
+      try {
+        const response = await fetchWithTimeout(`${base}/api/health`, { cache: 'no-store' }, 2500);
+        if (response?.ok) {
+          try {
+            await response.json();
+          } catch (error) {
+            console.warn('Read health response failed but continuing.', error);
+          }
+          try {
+            window.localStorage?.setItem('agent-api-base', base);
+          } catch (error) {
+            console.warn('Unable to cache API base.', error);
+          }
+          return base;
+        }
+      } catch (error) {
+        console.debug('Probe failed for', base, error);
+      }
+    }
+    throw new Error('No reachable backend API detected.');
+  };
+
+  const conversation = [];
+
+  function renderAgentStatus(state, details) {
+    cellListEl.innerHTML = '';
+    const wrapper = document.createElement('article');
+    wrapper.className = 'cell-card';
+
+    const header = document.createElement('header');
+    const title = document.createElement('h3');
+    title.textContent = state === 'online' ? 'Backend reachable' : 'Backend unreachable';
+    header.appendChild(title);
+
+    const badge = document.createElement('span');
+    badge.className = 'pill';
+    badge.textContent = state === 'online' ? 'Online' : 'Offline';
+    header.appendChild(badge);
+
+    const body = document.createElement('pre');
+    body.textContent = details;
+    wrapper.append(header, body);
+    cellListEl.appendChild(wrapper);
+
+    cellCountEl.textContent = state === 'online' ? 'Agent ready' : 'Agent offline';
+  }
+
+  function renderChat() {
+    chatLogEl.innerHTML = '';
+    if (!conversation.length) {
+      const placeholder = document.createElement('p');
+      placeholder.className = 'chat-hint';
+      placeholder.textContent = 'No messages yet. Start the conversation below.';
+      chatLogEl.appendChild(placeholder);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    conversation.forEach((entry) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = `message ${entry.role}`;
+      const label = document.createElement('span');
+      label.textContent = entry.role === 'user' ? 'You' : 'Agent';
+      const body = document.createElement('p');
+      body.textContent = entry.text;
+      wrapper.append(label, body);
+      frag.appendChild(wrapper);
+    });
+
+    chatLogEl.appendChild(frag);
+    chatLogEl.scrollTop = chatLogEl.scrollHeight;
+  }
+
+  function appendMessage(role, text) {
+    conversation.push({ role, text });
+    renderChat();
+  }
+
+  async function requestAgentReply(message) {
+    if (!apiBaseUrl) {
+      throw new Error('Backend base URL not resolved yet.');
+    }
+
+    const payload = {
+      message,
+      history: conversation.map((item) => ({ role: item.role, content: item.text })),
+    };
+
+    // Include the OpenAI key with the request so the backend can use it.
+    try {
+      const inlineKey = (openaiKeyInput?.value || '').trim();
+      const storedKey = (() => { try { return window.localStorage?.getItem('openai-key') || ''; } catch { return ''; } })();
+      const effectiveKey = inlineKey || storedKey;
+      if (effectiveKey) {
+        payload.openai_api_key = effectiveKey;
+      }
+    } catch (e) {
+      console.warn('Unable to resolve OpenAI key for payload.', e);
+    }
+
+    const response = await fetch(`${apiBaseUrl}/api/message`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok || !response.body) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+
+    // Create placeholder assistant message and bind to DOM for incremental updates
+    const agentIndex = conversation.push({ role: 'agent', text: '' }) - 1;
+    renderChat();
+    const agentTextEl = [...chatLogEl.querySelectorAll('.message.agent p')].pop();
+
+    let done = false;
+    while (!done) {
+      const { value, done: streamDone } = await reader.read();
+      if (streamDone) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        let event;
+        try {
+          event = JSON.parse(trimmed);
+        } catch (e) {
+          console.warn('Bad NDJSON line:', trimmed);
+          continue;
+        }
+        if (event.type === 'start') {
+          chatStatusEl.textContent = 'Streaming response...';
+        } else if (event.type === 'token') {
+          const token = String(event.value ?? '');
+          conversation[agentIndex].text += token;
+          if (agentTextEl) {
+            agentTextEl.textContent = conversation[agentIndex].text;
+            chatLogEl.scrollTop = chatLogEl.scrollHeight;
+          } else {
+            renderChat();
+          }
+        } else if (event.type === 'error') {
+          chatStatusEl.textContent = `Error: ${event.message || 'Unknown error'}`;
+        } else if (event.type === 'done') {
+          done = true;
+          break;
+        }
+      }
+    }
+
+    chatStatusEl.textContent = `Response received from ${apiBaseUrl}/api/message.`;
+    return { reply: conversation[agentIndex].text, viaNetwork: true };
+  }
+
+  async function loadAgentStatus() {
+    if (!apiBaseUrl) {
+      statusEl.textContent = 'Resolving backend location...';
+      return;
+    }
+
+    statusEl.textContent = `Checking backend health at ${apiBaseUrl}...`;
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/health`, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      const summary = JSON.stringify(data, null, 2);
+      renderAgentStatus('online', `GET /api/health -> ${summary}`);
+      statusEl.textContent = `Connected to backend at ${apiBaseUrl}.`;
+    } catch (error) {
+      renderAgentStatus('offline', error.message);
+      statusEl.innerHTML = `<span class="error">Unable to reach backend at ${apiBaseUrl}: ${error.message}</span>`;
+    }
+  }
+
+  chatFormEl.addEventListener('submit',async(event)=>{
+    event.preventDefault();
+    const raw = chatTextareaEl.value.trim();
+    if(!raw){
+      return;
+    }
+
+    appendMessage('user',raw);
+    chatTextareaEl.value='';
+
+    const submitBtn = chatFormEl.querySelector('button[type="submit"]');
+    const previousLabel = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending...';
+    chatStatusEl.textContent = apiBaseUrl
+      ? `Contacting agent at ${apiBaseUrl}...`
+      : 'Resolving agent API location...';
+
+    try {
+      const { reply, viaNetwork } = await requestAgentReply(raw);
+      chatStatusEl.textContent = viaNetwork
+        ? `Response received from ${apiBaseUrl}/api/message.`
+        : 'Using local echo fallback. Confirm the Flask server is running.';
+    } catch (error) {
+      console.error(error);
+      chatStatusEl.textContent = error.message || 'Failed to fetch a response.';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = previousLabel;
+      chatTextareaEl.focus();
+    }
+  });
+
+  chatClearBtn.addEventListener('click', () => {
+    if (!conversation.length) {
+      return;
+    }
+    if (!confirm('Clear the chat history?')) {
+      return;
+    }
+    conversation.length = 0;
+    renderChat();
+    chatStatusEl.textContent = 'Conversation cleared.';
+    chatTextareaEl.focus();
+  });
+
+  renderChat();
+
+  (async () => {
+    try {
+      apiBaseUrl = await resolveApiBase();
+      statusEl.innerHTML = `Using <code>${apiBaseUrl}</code> for backend requests.`;
+      await loadAgentStatus();
+    } catch (error) {
+      statusEl.innerHTML = `<span class="error">${error.message}</span>`;
+      chatStatusEl.textContent = 'Backend unreachable. Using local echo fallback.';
+    }
+  })();
+</script>
+
+
+
+
+
+</body>
+</html>
+
+
+
+
+
