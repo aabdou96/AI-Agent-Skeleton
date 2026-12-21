@@ -1,5 +1,5 @@
-flask
-langchain
-langchain-openai
-langchain-community
-duckduckgo-search
+flask>=3,<4
+langchain>=1.0,<2
+langchain-openai>=1.0,<2
+ddgs>=9,<10
+python-dotenv>=1,<2

@@ -2,6 +2,8 @@
 
 This project provides a minimal Flask backend and a simple HTML UI to chat with a LangChain agent that can call small tools (echo, DuckDuckGo research). The UI is served by Flask and supports supplying your OpenAI API key directly in the page.
 
+It uses LangChain 1.x and its `create_agent` function, so the agent code stays short enough to read in one sitting.
+
 ## Quick Start
 
 Windows (PowerShell):
@@ -136,20 +138,38 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Then edit `.env` and set `OPENAI_API_KEY`. The backend reads it when processing requests.
+Then edit `.env` and set `OPENAI_API_KEY`. The backend loads `.env` automatically when it starts. You can also set `OPENAI_MODEL` there to try a different model (default: `gpt-4o-mini`).
 
 ## Project Layout
 
 - `backend/app.py` — Flask app exposing `GET /` (serves UI), `GET /api/health`, and `POST /api/message` (streams NDJSON tokens).
 - `agent_interface.html` — Frontend UI; includes an API key input saved to localStorage and sent to the backend per request.
-- `agent_backend.py` — Agent logic: tools, prompt construction, model creation, and a `run_agent(...)` helper.
+- `agent_backend.py` — Agent logic: tools, the system prompt, the model, and a `run_agent(...)` helper. Start reading here.
+- `Agent.ipynb` — Notebook that walks through the tools, the prompt and one agent run, plus a console chat.
+
+## Add Your Own Tool
+
+1. In `agent_backend.py`, write a function with the `@tool` decorator. Its docstring is what the model reads, so say clearly what it does.
+2. Add the function to the `TOOLS` list.
+3. Restart the server. The tool also appears in the system prompt automatically.
+
+```python
+@tool
+def word_count(text: str) -> str:
+    """Count the words in a piece of text."""
+    return str(len(text.split()))
+
+TOOLS = [echo_tool, research_tool, word_count]
+```
 
 ## Troubleshooting
 
 - "Missing OpenAI API key"
   - Enter your key at the top of the page and click "Save Key", or set `OPENAI_API_KEY` before starting the server.
-- "ModuleNotFoundError: langchain_openai / langchain_community"
-  - Run: `pip install langchain-openai langchain-community` (and `duckduckgo-search` if using the research tool).
+- "ModuleNotFoundError" or "cannot import name ... from langchain.agents"
+  - Run `pip install -r requirements.txt` inside your virtual environment. This project needs LangChain 1.x.
+- "Recursion limit reached"
+  - The agent hit its step limit (`MAX_STEPS` in `agent_backend.py`) before finishing, usually because it kept calling tools. Rephrase the request or raise the limit.
 - Nothing loads at the UI
   - Confirm the server is running and visit `http://127.0.0.1:5000`.
   - Check `GET /api/health` in your browser or with `curl`.
@@ -157,4 +177,5 @@ Then edit `.env` and set `OPENAI_API_KEY`. The backend reads it when processing 
 ## Notes
 
 - The `/api/message` endpoint returns an NDJSON stream with events of types: `start`, `token`, `error`, and `done`.
-- The "Research" tool uses DuckDuckGo through `langchain_community` and `duckduckgo-search`. It's optional; if not installed, the tool gracefully explains that web search is unavailable.
+- The reply is streamed word by word after the agent finishes, to keep the code simple. Tool calls are not streamed.
+- The "Research" tool uses DuckDuckGo through the `ddgs` package. If it is not installed, the tool explains that web search is unavailable.
